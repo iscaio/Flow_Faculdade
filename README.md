@@ -2,28 +2,104 @@
 
 O **ContractFlow** é um sistema web desenvolvido para prestadores de serviço organizarem sua carteira de clientes, emitirem contratos padronizados e acompanharem prazos de vencimento de forma simples e centralizada.
 
-Toda a documentação técnica do projeto, incluindo os diagramas de arquitetura, modelagem de dados, protótipos de interface, plano de testes e registro de utilização da Inteligência Artificial, está organizada na pasta `docs/`.
+Toda a documentação técnica do projeto, incluindo diagramas de arquitetura, modelagem de dados, protótipos de interface, plano de testes, manual do usuário e relatório de utilização de IA, está disponível neste repositório e na pasta `docs/`.
 
-## Contas Prontas para Uso
+---
 
-Ao iniciar o banco de dados, a migração automática do Flyway (`V3__seed_data.sql`) cria duas contas prontas para você testar o sistema imediatamente sem precisar cadastrar tudo do zero:
+## Links de Acesso
 
-| Perfil | E-mail de Acesso | Senha | O que já vem cadastrado |
+* **Aplicação Web (Frontend):** http://localhost:4200 *(substituir pela URL pública após o deploy)*
+* **Documentação Interativa da API (Swagger UI):** http://localhost:8080/swagger-ui.html
+
+---
+
+## Contas Prontas para Avaliação
+
+Ao iniciar o banco de dados, a migração automática do Flyway (`V3__seed_data.sql`) cria duas contas prontas para uso imediato:
+
+| Perfil | E-mail de Acesso | Senha | Conteúdo Inicial |
 | :--- | :--- | :--- | :--- |
-| **Administrador** | `admin@contractflow.com` | `password` | Conta administrativa limpa para testes gerais |
 | **Prestador Padrão** | `caio@contractflow.com` | `password` | 2 clientes ativos e 3 contratos em diferentes status (Assinado, Enviado e Rascunho) |
+| **Administrador** | `admin@contractflow.com` | `password` | Conta administrativa limpa para testes gerais |
 
-Caso prefira criar uma nova conta isolada, basta clicar em **Criar conta** na tela inicial de login.
+---
 
-## Guia Rápido de Uso
+## Stack Tecnológica
 
-1. **Acesso ao Sistema:** Entre com uma das contas acima na tela de login (`http://localhost:4200`).
-2. **Painel (Dashboard):** Logo após entrar, visualize o total financeiro de contratos assinados, a contagem por situação e os alertas de contratos que vencem nos próximos 30 dias.
-3. **Clientes:** No menu **Clientes**, cadastre novos contratantes informando CPF ou CNPJ válido. Caso um cliente não faça mais parte da carteira, utilize a opção **Desativar** para preservá-lo no histórico sem apagar seus contratos antigos.
-4. **Contratos:** No menu **Contratos**, clique em **+ Novo contrato**, escolha um cliente ativo, preencha o valor, a descrição do serviço e as datas de início e término. O sistema gera automaticamente o código anual no formato `CTR-2026-0001`.
-5. **Ciclo de Vida:** Abra os detalhes de um contrato para avançar seu status de **Rascunho** para **Enviado** e depois para **Assinado**. Caso precise encerrar antes do prazo, clique em **Cancelar contrato** e informe uma justificativa com pelo menos 10 caracteres.
-6. **Impressão da Minuta:** Na tela de detalhes do contrato, clique em **Gerar minuta A4** e depois em **Imprimir / Salvar PDF** para gerar o documento formatado pelo próprio navegador.
+* **Backend:** Java 21, Spring Boot 3.4 (Web, Data JPA, Security, Validation), JWT (JJWT) e Springdoc OpenAPI.
+* **Banco de Dados:** MySQL 8.0 (InnoDB, `utf8mb4`) com migrações versionadas pelo Flyway (`V1`, `V2` e `V3`).
+* **Frontend:** Angular 19 (componentes standalone e signals) e Tailwind CSS 3.4.
+* **Infraestrutura:** Docker e Docker Compose com Nginx atuando como servidor estático e proxy reverso para `/api`.
 
-## Como Executar na Máquina
+---
 
-O passo a passo detalhado com os comandos para subir o Docker, o banco MySQL, o backend em Java 21 e o frontend em Angular 19 está disponível no arquivo `LEIA_ME.md` na raiz do projeto.
+## Instalação, Configuração e Execução
+
+### Opção 1: Execução Completa via Docker (Recomendado)
+
+1. Certifique-se de ter o **Docker** e o **Docker Compose** instalados.
+2. Clone o repositório e acesse a pasta do projeto:
+   ```bash
+   git clone https://github.com/iscaio/Flow_Faculdade.git
+   cd Flow_Faculdade
+   ```
+3. Suba todos os serviços (MySQL, Backend e Frontend):
+   ```bash
+   docker compose up --build
+   ```
+4. Acesse http://localhost:4200 no navegador.
+
+### Opção 2: Execução Local em Modo Desenvolvimento
+
+1. **Banco de Dados MySQL:**
+   ```bash
+   docker compose up -d mysql
+   ```
+2. **Backend (Java 21 + Maven):**
+   ```bash
+   cd backend
+   mvn test
+   mvn spring-boot:run
+   ```
+3. **Frontend (Angular 19):**
+   ```bash
+   cd frontend
+   npm install
+   npm start
+   ```
+
+---
+
+## Variáveis de Ambiente
+
+Os valores padrão já vêm configurados no `docker-compose.yml` e no `application.yml`, podendo ser sobrescritos em ambiente de produção:
+
+| Variável | Descrição | Valor Padrão |
+| :--- | :--- | :--- |
+| `DB_URL` | String de conexão JDBC com o MySQL | `jdbc:mysql://localhost:3307/contractflow...` |
+| `DB_USERNAME` | Usuário do banco de dados | `contractflow_user` |
+| `DB_PASSWORD` | Senha do banco de dados | `contractflow_pass` |
+| `JWT_SECRET` | Chave secreta Base64 para assinatura dos tokens JWT | Chave padrão configurada para dev |
+| `CORS_ORIGINS` | Origens permitidas para requisições do frontend | `http://localhost:4200,http://localhost` |
+
+---
+
+## Manutenção e Operação
+
+* **Visualizar logs em tempo real:**
+  ```bash
+  docker compose logs -f backend
+  ```
+* **Reiniciar os serviços sem perder dados:**
+  ```bash
+  docker compose restart
+  ```
+* **Resetar completamente o banco de dados (reaplicar migrations e seed):**
+  ```bash
+  docker compose down -v
+  docker compose up --build
+  ```
+* **Realizar backup lógico do banco MySQL:**
+  ```bash
+  docker exec contractflow-mysql mysqldump -u contractflow_user -pcontractflow_pass contractflow > backup_contractflow.sql
+  ```
